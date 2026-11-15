@@ -588,6 +588,14 @@ they are the reference setup for running oddb2xml unattended.
   SwissDRG serving an HTML page for a retired xlsx id, 09/2026) and the Java
   side crashed instead of skipping. Both are fixed in aips2sqlite; the rule
   there is that a missing side file costs its data, never the run.
+* `setup_rust2xml_web.sh` — the search page at
+  [mediupdatexml.oddb.org/suche/](https://mediupdatexml.oddb.org/suche/):
+  enables `mod_proxy`/`mod_proxy_http`, proxies `/suche/` to `rust2xml-web`
+  on `127.0.0.1:3020` and adds an `@reboot` start to the cron file. Run as
+  root; idempotent. The server and its database come from the
+  [rust2xml](https://github.com/zdavatz/rust2xml) 03:00 job, which also
+  publishes `artikelstamm/rust2xml/rust2xml.sqlite`. The landing page links
+  the search only while it answers.
 * `transfer.sh` — optional scp hand-off of the output tree to the HIN
   download server. **Obsolete, and deliberately not wired up**: `SCP_DEST` has
   no default and the script is not in `/etc/cron.d/mediupdatexml`. HIN links

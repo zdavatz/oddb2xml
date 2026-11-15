@@ -132,6 +132,10 @@ MAILTO=$RUN_USER
 
 # every 30 min  Rebuild automatically once Swissmedic answers again after a block.
 */30 * * * * $RUN_USER  $SCRIPT_DIR/swissmedic_watch.sh
+
+# @reboot  rust2xml-web, the search page at /suche/ (run_artikelstamm.sh
+#          restarts it after each nightly build).
+@reboot      $RUN_USER  [ -x $RUST2XML_DIR/scripts/rust2xml_web.sh ] && sleep 30 && $RUST2XML_DIR/scripts/rust2xml_web.sh start >> $STATE_DIR/rust2xml_web.log 2>&1
 EOF
 chmod 644 /etc/cron.d/mediupdatexml
 
@@ -162,6 +166,8 @@ fi
 if [[ "${SKIP_WEB:-0}" != "1" ]]; then
   step "Provisioning the Apache vhost (setup_mediupdatexml_web.sh)"
   "$SCRIPT_DIR/setup_mediupdatexml_web.sh"
+  step "Proxying /suche/ to rust2xml-web (setup_rust2xml_web.sh)"
+  SKIP_CRON=1 RUN_USER="$RUN_USER" RUST2XML_DIR="$RUST2XML_DIR" "$SCRIPT_DIR/setup_rust2xml_web.sh"   # cron entry already written above
 fi
 
 cat <<EOF
@@ -171,6 +177,7 @@ cat <<EOF
 Next steps (as $RUN_USER, not root):
   1. ZurRose mirror (needed by step 3):  $GET_TRANSFER_DIR/get_transfer.sh
   2. Rust toolchain for the 03:00 job:   $SCRIPT_DIR/setup_rust2xml.sh
+     (the 03:00 run also writes rust2xml.sqlite and starts the /suche/ server)
   3. First build (takes ~1-2 h):         $SCRIPT_DIR/run_oddb2xml.sh
   4. First Fachinfo run (takes ~1 h):    $AIPS_DIR/scripts/generate_aips_fi
   5. Landing page:                       $SCRIPT_DIR/generate_index_html.sh $OUT_DIR

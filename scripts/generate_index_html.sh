@@ -55,6 +55,38 @@ if [[ -f "$SCRIPT_DIR/visitor_stats.py" ]]; then
     "$ACCESS_LOG_GLOB" "$(dirname "$FIRSTBASE_CSV")" "$STATS_DAYS" 2>/dev/null || true)
 fi
 
+# rust2xml section: the search page (rust2xml-web behind /suche/, see
+# setup_rust2xml_web.sh) is linked only once it actually answers, so the page
+# never carries a dead link before Apache is set up or while the server is
+# down; the database is linked once the 03:00 run has published it.
+SEARCH_URL="${SEARCH_URL:-https://mediupdatexml.oddb.org/suche/api/stand}"
+RUST2XML_DB="${DOCROOT%/}/artikelstamm/rust2xml/rust2xml.sqlite"
+rust2xml_items=""
+search_box=""
+if [[ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$SEARCH_URL" 2>/dev/null || true)" == "200" ]]; then
+  # The search field at the top of the page: a plain GET form to the search
+  # page, which picks up ?q= on load. Opens in a new tab like every link here
+  # (user, 15.11.2026: "öffne das Suchfenster in einem neuen Tab").
+  search_box='  <form class="search" action="suche/" method="get" target="_blank" role="search">
+    <input type="search" name="q" placeholder="Artikel suchen: Name, Wirkstoff, GTIN, Pharmacode oder ATC-Code" aria-label="Artikel suchen" required minlength="2">
+    <button type="submit">Suchen</button>
+  </form>
+'
+  rust2xml_items+='    <li><a href="suche/">suche/</a> <span class="desc">— Artikel suchen nach Name, Wirkstoff, GTIN, Pharmacode oder ATC-Code, mit Preisen, Limitationen und BAG-Indikationscodes</span></li>
+'
+fi
+if [[ -s "$RUST2XML_DB" ]]; then
+  rust2xml_items+='    <li><a href="artikelstamm/rust2xml/rust2xml.sqlite">rust2xml.sqlite</a> <span class="desc">— dieselben Daten als SQLite-Datenbank (Artikel, Produkte, Limitationen, Wirkstoffe, Interaktionen), täglich um 03:00 mit rust2xml erzeugt</span></li>
+'
+fi
+rust2xml_section=""
+if [[ -n "$rust2xml_items" ]]; then
+  rust2xml_section="  <h2>rust2xml — Suche und SQLite-Datenbank</h2>
+  <ul>
+${rust2xml_items}  </ul>
+"
+fi
+
 mkdir -p "$DOCROOT"
 
 # Logo (self-contained SVG): brand-blue rounded badge, white pharma/Swiss cross
@@ -120,6 +152,12 @@ cat > "$tmp" <<HTML
     .topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
     .topbar .title h1 { margin: 0 0 .2rem; }
     .topbar .logo { width: 64px; height: 64px; flex: 0 0 auto; }
+    form.search { display: flex; gap: .5rem; margin: 1.2rem 0 .4rem; }
+    form.search input { flex: 1; min-width: 0; font-size: 1.05rem; padding: .6rem .8rem;
+                        border: 1px solid #c8d2df; border-radius: 8px; }
+    form.search input:focus { outline: 2px solid #0a58ca; border-color: transparent; }
+    form.search button { font-size: 1rem; padding: .6rem 1.1rem; border: 0; border-radius: 8px;
+                         background: #0a58ca; color: #fff; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -131,6 +169,7 @@ cat > "$tmp" <<HTML
     <a href="mailto:zdavatz@ywesee.com" title="Fragen? zdavatz at ywesee dot com"><img class="logo" src="logo.svg" alt="oddb2xml Logo" width="64" height="64"></a>
   </header>
 
+${search_box}
   <div class="stats">
     <div class="stat"><div class="n">$(group "$pharma")</div><div class="l">Medikamente (PHARMA)</div></div>
     <div class="stat"><div class="n"><a href="https://id.gs1.ch/01/07612345000961">$(group "$nonpharma")</a></div><div class="l">Firstbase-Produkte (NONPHARMA)</div></div>
@@ -160,6 +199,7 @@ cat > "$tmp" <<HTML
     <li><a href="artikelstamm/rust2xml/">artikelstamm/rust2xml/</a> <span class="desc">— derselbe Artikelstamm v6 + v5, erzeugt mit <a href="https://github.com/zdavatz/rust2xml">rust2xml</a> (Rust-Port), täglich um 03:00 aus denselben Live-Quellen</span></li>
   </ul>
 
+${rust2xml_section}
   <h2>aips2sqlite — Fachinformationen &amp; AmiKo-Datenbanken</h2>
   <ul>
     <li><a href="/aips2sqlite/fis/">fis/</a> <span class="desc">— Fachinformationen als XML/HTML (DE/FR/IT)</span></li>
