@@ -252,6 +252,10 @@ def mock_downloads
   end
   {"https://raw.githubusercontent.com/zdavatz/oddb2xml_files/master/interactions_de_utf8.csv" => "epha_interactions.csv",
    "https://www.swissmedic.ch/swissmedic/de/home/services/listen_neu.html" => "listen_neu.html",
+   # the new Swissmedic website (01.12.2026)
+   Oddb2xml::SwissmedicDownloader::LISTING_URL => "swissmedic_verzeichnisse_ham.html",
+   "https://www.swissmedic.ch/dam/jcr:4ae7cc38-8e86-46e8-9b6f-fd43f9b29f50/zugelassene-packungen-ham_de_fr.ea30273073a26b5b558a5b99a1b3bc8f.xlsx" => "swissmedic_package.xlsx",
+   "https://www.swissmedic.ch/dam/jcr:4366c635-3a80-419d-b2e1-8d4eb5694ee0/liste-orphandrug-internet_de_fr.33c6e6c91b0a52636be6f39d893e8457.xlsx" => "swissmedic_orphan.xlsx",
    "https://www.swissmedic.ch/dam/swissmedic/de/dokumente/internetlisten/status_ophan%20Drug.xlsx.download.xlsx/Liste_OrphanDrug_Internet_2019_01_31.xlsx" => "swissmedic_orphan.xlsx",
    "https://www.swissmedic.ch/dam/swissmedic/de/dokumente/internetlisten/zugelassene_packungen_ham.xlsx.download.xlsx/Zugelassene_Packungen%20HAM_31012019.xlsx" => "swissmedic_package.xlsx",
    "http://pillbox.oddb.org/TRANSFER.ZIP" => "transfer.zip",

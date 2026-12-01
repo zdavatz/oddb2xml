@@ -25,13 +25,13 @@ creates .dat files according to ([IGM-11](http://dev.ywesee.com/uploads/att/IGM.
 * oddb.dat
 * oddb_with_migel.dat
 
-the files are using [Refdata](https://files.refdata.ch/simis-public-prod/Articles/1.0/Refdata.Articles.zip), [BAG-XML](http://bag.e-mediat.net/SL2007.Web.External/Default.aspx?webgrab=ignore) and [Swissmedic](http://www.swissmedic.ch/daten/00080/00251/index.html?lang=de) as sources.
+the files are using [Refdata](https://files.refdata.ch/simis-public-prod/Articles/1.0/Refdata.Articles.zip), [BAG-XML](http://bag.e-mediat.net/SL2007.Web.External/Default.aspx?webgrab=ignore) and [Swissmedic](https://www.swissmedic.ch/de/therapeutic-products-lists-data/listen-und-verzeichnisse/verzeichnisse-humanarzneimittel.html) as sources.
 
 The following additional data is in the files:
 
 * [Wirkstoffe](http://bag.e-mediat.net/SL2007.Web.External/File.axd?file=XMLPublications.zip) (BAG XML)
 * [Kühlkette](http://www.swissmedic.ch/daten/00080/00254/index.html?lang=de&download=NHzLpZeg7t,lnp6I0NTU042l2Z6ln1acy4Zn4Z2qZpnO2Yuq2Z6gpJCDdH57e2ym162epYbg2c_JjKbNoKOn6A--) (Swissmedic)
-* [Orphan Drugs](http://www.swissmedic.ch/daten/00081/index.html?lang=de&download=NHzLpZeg7t,lnp6I0NTU042l2Z6ln1acy4Zn4Z2qZpnO2Yuq2Z6gpJCDdH55f2ym162epYbg2c_JjKbNoKSn6A--&.xls) (Swissmedic)
+* [Orphan Drugs](https://www.swissmedic.ch/de/therapeutic-products-lists-data/listen-und-verzeichnisse/verzeichnisse-humanarzneimittel.html) (Swissmedic)
 * [FI: de, fr](http://download.swissmedicinfo.ch) (Swissmedic)
 * Limitation-Texte (BAG XML)
 * Interaktionen [EPha.ch](http://epha.ch)
@@ -303,7 +303,7 @@ product.xml has relation to substance as `<SUBNO>`.
 
 We use the following files:
 
-* https://www.swissmedic.ch/arzneimittel/00156/00221/00222/00230/index.html?lang=de (Präparateliste und zugelassene Packungen)
+* https://www.swissmedic.ch/de/therapeutic-products-lists-data/listen-und-verzeichnisse/verzeichnisse-humanarzneimittel.html (zugelassene Packungen and orphan drugs; the file links are read off this page, see below)
 * https://raw.githubusercontent.com/zdavatz/oddb2xml_files/master/interactions_de_utf8.csv
 * https://files.refdata.ch/simis-public-prod/Articles/1.0/Refdata.Articles.zip
 * http://bag.e-mediat.net/SL2007.Web.External/File.axd?file=XMLPublications.zip
@@ -316,6 +316,17 @@ We use the following files:
 * https://raw.githubusercontent.com/zdavatz/cpp2sqlite/master/input/atc_codes_multi_lingual.txt
 * https://epl.bag.admin.ch/static/sl/publication/fhir/foph-sl-publication-latest-{de,fr,it}.ndjson (FHIR NDJSON, used with `--fhir`)
 * https://id.gs1.ch/01/07612345000961 (GS1 Switzerland firstbase CSV — full barcode registry, used with `-b`/`--firstbase`)
+
+**Swissmedic lists and their date (3.0.37).** Swissmedic moved to a new website
+on 01.12.2026; the lists now hang off the page above and are linked by file name
+(`zugelassene-packungen-ham_de_fr…xlsx`, `liste-orphandrug-internet_de_fr…xlsx`).
+On that day both lists were published dated 28.02.2026 although the old site had
+served 31.10.2026. oddb2xml reads the "Stand / Etat au" date of every download
+and warns on stderr when a list is more than 62 days old. Set
+`ODDB2XML_LAST_GOOD_DIR` to a persistent directory to have it keep the newest
+list it has seen there: a download dated earlier, a failed download or a
+listing page without the link then falls back to the kept copy (with a warning)
+instead of building from older data or failing.
 
 ## Indikationscode (BAG XXXXX.NN)
 

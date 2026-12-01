@@ -306,19 +306,73 @@ module Oddb2xml
     end
   end
 
+  # Swissmedic's lists of authorised packages and of orphan drugs.
+  #
+  # Swissmedic moved to a new website on 01.12.2026. The old listing page
+  # /swissmedic/de/home/services/listen_neu.html answers 404, the lists now hang
+  # off LISTING_URL, and their links are named after the file
+  # ("zugelassene-packungen-ham_de_fr XLSX 3 MB") instead of "Zugelassene
+  # Packungen". The file URLs carry a content hash that changes with every
+  # update, so they are still read off the page, matched by the file name.
+  #
+  # On the same day the new site served both lists dated 28.02.2026 while the
+  # old site had served 31.10.2026. Taking such a file would silently drop
+  # eight months of authorisations, so every download is checked for the
+  # "Stand / Etat au" date in the sheet:
+  #   * with ODDB2XML_LAST_GOOD_DIR set, the newest file seen so far is kept
+  #     there; a download dated earlier than it is replaced by the kept copy,
+  #     and so is a failed download or a listing page without the link
+  #   * without it, a list older than STALE_DAYS only produces a warning
+  # Warnings go to stderr, because Oddb2xml.log prints nothing without --log.
   class SwissmedicDownloader < Downloader
     BASE_URL = "https://www.swissmedic.ch"
+    LISTING_URL = BASE_URL + "/de/therapeutic-products-lists-data/listen-und-verzeichnisse/verzeichnisse-humanarzneimittel.html"
+    # file name on the new site, link text on the old one
+    LINKS = {
+      package: [/zugelassene-packungen-ham/i, /Zugelassene Packungen/],
+      orphan: [/liste-orphandrug/i, /Humanarzneimittel mit Status Orphan Drug/]
+    }
+    STALE_DAYS = 62
     include DownloadMethod
+
+    # The "Stand / Etat au: dd.mm.yyyy" date written into the sheet's header.
+    def self.stand(file)
+      return nil unless Oddb2xml.valid_zip?(file)
+      strings = Zip::File.open(file) do |zip|
+        entry = zip.find_entry("xl/sharedStrings.xml")
+        entry ? entry.get_input_stream.read.force_encoding("UTF-8") : ""
+      end
+      m = strings.match(/Stand\s*\/\s*[EÉ]tat au:?\s*(\d{1,2})\.(\d{1,2})\.(\d{4})/)
+      m && Date.new(m[3].to_i, m[2].to_i, m[1].to_i)
+    rescue => e
+      warn "oddb2xml: cannot read the Stand of #{file}: #{e.message}"
+      nil
+    end
+
+    # The href of the list's link on the listing page, or nil.
+    def self.find_link(doc, type)
+      by_file, by_text = LINKS.fetch(type)
+      links = doc.xpath("//a[@href]")
+      link = links.find { |a| by_file.match(a["href"]) && /\.xlsx?\b/i.match(a["href"]) } ||
+        links.find { |a| by_text.match(a.text) }
+      link && link["href"]
+    end
+
     def initialize(type = :orphan, options = {})
-      url = BASE_URL + "/swissmedic/de/home/services/listen_neu.html"
-      doc = Nokogiri::HTML(Oddb2xml.uri_open(url))
       @type = type
       @options = options
-      case @type
-      when :orphan
-        @direct_url_link = BASE_URL + doc.xpath("//a").find { |x| /Humanarzneimittel mit Status Orphan Drug/.match(x.children.text) }.attributes["href"].value
-      when :package
-        @direct_url_link = BASE_URL + doc.xpath("//a").find { |x| /Zugelassene Packungen/.match(x.children.text) }.attributes["href"].value
+      @retry_times = 3 # Downloader#initialize is not called, retrievable? needs it
+      @direct_url_link = nil
+      begin
+        doc = Nokogiri::HTML(Oddb2xml.uri_open(LISTING_URL))
+        href = self.class.find_link(doc, @type)
+        if href
+          @direct_url_link = href.start_with?("http") ? href : BASE_URL + href
+        else
+          @link_error = "no link to the #{@type} list on #{LISTING_URL}"
+        end
+      rescue => e
+        @link_error = "#{LISTING_URL}: #{e.message}"
       end
     end
 
@@ -330,6 +384,7 @@ module Oddb2xml
         return File.expand_path(@file2save)
       end
       begin
+        raise Oddb2xml::IncompleteDownloadError, @link_error unless @direct_url_link
         @url = @direct_url_link
         download_as(@file2save, "w+")
         # The Swissmedic file is an .xlsx (a ZIP). Downloads through scanning
@@ -340,6 +395,7 @@ module Oddb2xml
           raise Oddb2xml::IncompleteDownloadError,
             "Swissmedic #{@type} xlsx is empty or truncated (#{File.size(@file2save)} bytes)"
         end
+        keep_newest_stand
         if @options[:artikelstamm]
           # ssconvert is in the package gnumeric (Debian)
           cmd = "ssconvert '#{@file2save}' '#{File.join(DOWNLOADS, File.basename(@file2save).sub(/\.xls.*/, ".csv"))}' 2> /dev/null"
@@ -347,16 +403,54 @@ module Oddb2xml
           system(cmd)
         end
         return File.expand_path(@file2save)
-      rescue Timeout::Error, Errno::ETIMEDOUT, Oddb2xml::IncompleteDownloadError => error
-        if retrievable?
+      rescue Timeout::Error, Errno::ETIMEDOUT, Oddb2xml::IncompleteDownloadError, OpenURI::HTTPError, SocketError, Errno::ECONNRESET, Errno::ECONNREFUSED => error
+        if @direct_url_link && retrievable?
           Oddb2xml.log("Retrying Swissmedic #{@type} download: #{error.message}")
           retry
         end
+        return File.expand_path(@file2save) if use_last_good("download failed: #{error.message}")
         raise
       ensure
         Oddb2xml.download_finished(@file2save, false)
       end
       File.expand_path(@file2save)
+    end
+
+    private
+
+    def last_good_file
+      dir = ENV["ODDB2XML_LAST_GOOD_DIR"].to_s
+      dir.empty? ? nil : File.join(dir, "swissmedic_#{@type}.xlsx")
+    end
+
+    # Replace @file2save by the kept copy, if there is one.
+    def use_last_good(reason)
+      kept = last_good_file
+      return false unless kept && Oddb2xml.valid_zip?(kept)
+      FileUtils.makedirs(File.dirname(@file2save))
+      FileUtils.cp(kept, @file2save)
+      warn "oddb2xml: Swissmedic #{@type} list: #{reason}; using the last good copy dated #{self.class.stand(kept) || "?"} (#{kept})"
+      true
+    end
+
+    def keep_newest_stand
+      stand = self.class.stand(@file2save)
+      kept = last_good_file
+      kept_stand = kept && File.exist?(kept) ? self.class.stand(kept) : nil
+      if stand && kept_stand && stand < kept_stand
+        use_last_good("#{@url} is dated #{stand}, older than the last good copy")
+        return
+      end
+      if kept && stand
+        FileUtils.makedirs(File.dirname(kept))
+        FileUtils.cp(@file2save, kept)
+      end
+      if stand.nil?
+        warn "oddb2xml: Swissmedic #{@type} list #{@url} carries no readable Stand date"
+      elsif (Date.today - stand).to_i > STALE_DAYS
+        warn "oddb2xml: Swissmedic #{@type} list #{@url} is dated #{stand}, #{(Date.today - stand).to_i} days old"
+      end
+      Oddb2xml.log("Swissmedic #{@type} list dated #{stand}")
     end
   end
 

@@ -109,6 +109,16 @@ GET_TRANSFER_ZIP="${GET_TRANSFER_ZIP:-/home/zdavatz/software/get_transfer/TRANSF
 # archived to this persistent cache after the build for reference / recovery.
 FIRSTBASE_CACHE="${FIRSTBASE_CACHE:-${OUT_DIR%/}-state/firstbase.csv}"
 
+# 3c. Swissmedic last-good lists (oddb2xml >= 3.0.37). The gem keeps the newest
+# Swissmedic package and orphan list it has seen in this directory and refuses
+# a download dated earlier ("Stand / Etat au"), as well as a failed download or
+# a listing page without the link: it then builds from the kept copy and says
+# so on stderr. Needed since the new Swissmedic website (01.12.2026) published
+# both lists dated 28.02.2026 while the old site had served 31.10.2026.
+# Outside BUILD_DIR, which is wiped every night.
+export ODDB2XML_LAST_GOOD_DIR="${ODDB2XML_LAST_GOOD_DIR:-${OUT_DIR%/}-state/swissmedic}"
+mkdir -p "$ODDB2XML_LAST_GOOD_DIR"
+
 # seed_downloads — reset downloads/ so it contains only the ZurRose transfer.zip
 # seed. A following --skip-download build reuses that zip (no pillbox fetch) and
 # downloads every other source fresh. Called before each attempt of the first

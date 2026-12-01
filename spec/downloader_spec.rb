@@ -307,6 +307,96 @@ describe Oddb2xml::SwissmedicDownloader do
   end
 end
 
+# The new Swissmedic website (01.12.2026): new listing page, links named after
+# the file, and lists published with an older Stand than before.
+describe "Oddb2xml::SwissmedicDownloader on the new website" do
+  include ServerMockHelper
+  let(:dir) { File.join(Oddb2xml::WORK_DIR, "swissmedic_spec") }
+  let(:last_good) { File.join(dir, "last_good") }
+  let(:package_url) { "https://www.swissmedic.ch/dam/jcr:4ae7cc38-8e86-46e8-9b6f-fd43f9b29f50/zugelassene-packungen-ham_de_fr.ea30273073a26b5b558a5b99a1b3bc8f.xlsx" }
+
+  # a minimal xlsx whose header says "Stand / Etat au: <date>"
+  def xlsx_dated(path, date)
+    FileUtils.makedirs(File.dirname(path))
+    FileUtils.rm_f(path)
+    Zip::File.open(path, create: true) do |zip|
+      zip.get_output_stream("xl/sharedStrings.xml") do |f|
+        f.write(%(<sst><si><t>Zugelassene Packungen Humanarzneimittel</t></si><si><t>Stand / Etat au: #{date}</t></si>#{"<si><t>x</t></si>" * 20}</sst>))
+      end
+    end
+    path
+  end
+
+  before(:each) do
+    mock_downloads
+    common_before
+    FileUtils.rm_rf(dir)
+    FileUtils.makedirs(Oddb2xml::DOWNLOADS)
+    ENV.delete("ODDB2XML_LAST_GOOD_DIR")
+  end
+  # Not common_after: it pipes the VCR cassette through `python -mjson.tool`,
+  # and on a host without a `python` binary that empties the cassette and
+  # breaks every later example that replays it.
+  after(:each) do
+    ENV.delete("ODDB2XML_LAST_GOOD_DIR")
+    FileUtils.rm_rf(dir)
+    Dir.chdir(@saved_dir) if @saved_dir && File.directory?(@saved_dir)
+  end
+
+  it "finds both lists on the new listing page by their file name" do
+    doc = Nokogiri::HTML(File.read(File.join(Oddb2xml::SpecData, "swissmedic_verzeichnisse_ham.html")))
+    expect(Oddb2xml::SwissmedicDownloader.find_link(doc, :package)).to match(/zugelassene-packungen-ham_de_fr\.\h+\.xlsx\z/)
+    expect(Oddb2xml::SwissmedicDownloader.find_link(doc, :orphan)).to match(/liste-orphandrug-internet_de_fr\.\h+\.xlsx\z/)
+  end
+
+  it "still finds them by link text on the old listing page" do
+    doc = Nokogiri::HTML(File.read(File.join(Oddb2xml::SpecData, "listen_neu.html")))
+    expect(Oddb2xml::SwissmedicDownloader.find_link(doc, :package)).to match(/packungen/i)
+  end
+
+  it "reads the Stand date of a list" do
+    expect(Oddb2xml::SwissmedicDownloader.stand(xlsx_dated(File.join(dir, "a.xlsx"), "31.10.2026"))).to eq Date.new(2026, 10, 31)
+  end
+
+  it "keeps the last good copy when the download is dated earlier" do
+    ENV["ODDB2XML_LAST_GOOD_DIR"] = last_good
+    xlsx_dated(File.join(last_good, "swissmedic_package.xlsx"), "31.10.2026")
+    stub_request(:get, package_url).to_return(body: File.binread(xlsx_dated(File.join(dir, "old.xlsx"), "28.02.2026")))
+    file = nil
+    expect { file = Oddb2xml::SwissmedicDownloader.new(:package).download }.to output(/dated 2026-02-28, older than the last good copy/).to_stderr
+    expect(Oddb2xml::SwissmedicDownloader.stand(file)).to eq Date.new(2026, 10, 31)
+  end
+
+  it "replaces the last good copy with a newer download" do
+    ENV["ODDB2XML_LAST_GOOD_DIR"] = last_good
+    xlsx_dated(File.join(last_good, "swissmedic_package.xlsx"), "28.02.2026")
+    stub_request(:get, package_url).to_return(body: File.binread(xlsx_dated(File.join(dir, "new.xlsx"), "30.11.2026")))
+    file = Oddb2xml::SwissmedicDownloader.new(:package).download
+    expect(Oddb2xml::SwissmedicDownloader.stand(file)).to eq Date.new(2026, 11, 30)
+    expect(Oddb2xml::SwissmedicDownloader.stand(File.join(last_good, "swissmedic_package.xlsx"))).to eq Date.new(2026, 11, 30)
+  end
+
+  it "falls back to the last good copy when the listing page is gone" do
+    ENV["ODDB2XML_LAST_GOOD_DIR"] = last_good
+    xlsx_dated(File.join(last_good, "swissmedic_package.xlsx"), "31.10.2026")
+    stub_request(:get, Oddb2xml::SwissmedicDownloader::LISTING_URL).to_return(status: 404, body: "not found")
+    downloader = Oddb2xml::SwissmedicDownloader.new(:package)
+    file = nil
+    expect { file = downloader.download }.to output(/using the last good copy dated 2026-10-31/).to_stderr
+    expect(Oddb2xml::SwissmedicDownloader.stand(file)).to eq Date.new(2026, 10, 31)
+  end
+
+  it "fails when the listing page is gone and there is no last good copy" do
+    stub_request(:get, Oddb2xml::SwissmedicDownloader::LISTING_URL).to_return(status: 404, body: "not found")
+    expect { Oddb2xml::SwissmedicDownloader.new(:package).download }.to raise_error(Oddb2xml::IncompleteDownloadError, /404/)
+  end
+
+  it "warns about a stale list when no last good copy is kept" do
+    stub_request(:get, package_url).to_return(body: File.binread(xlsx_dated(File.join(dir, "old.xlsx"), "28.02.2026")))
+    expect { Oddb2xml::SwissmedicDownloader.new(:package).download }.to output(/is dated 2026-02-28, \d+ days old/).to_stderr
+  end
+end
+
 describe Oddb2xml::EphaDownloader do
   include ServerMockHelper
   before(:each) do

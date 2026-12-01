@@ -25,7 +25,10 @@ BUILD_DIR="${BUILD_DIR:-${OUT_DIR%/}-build}"
 # deletes at the start of every build.
 STATE_DIR="${STATE_DIR:-${OUT_DIR%/}-watch}"
 ARTICLE_XML="$OUT_DIR/default/oddb_article.xml"
-CANARY_URL="https://www.swissmedic.ch/swissmedic/de/home/services/listen_neu.html"
+# The page oddb2xml reads the list links from. The old listen_neu.html answers
+# 404 since the new Swissmedic website (01.12.2026); probing it would make the
+# watcher believe Swissmedic is blocked for good and never launch a build.
+CANARY_URL="https://www.swissmedic.ch/de/therapeutic-products-lists-data/listen-und-verzeichnisse/verzeichnisse-humanarzneimittel.html"
 
 # Cron hands us a minimal PATH, so spell out where the oddb2xml binstub can be,
 # covering every way this host might have installed it: Debian's system Ruby
