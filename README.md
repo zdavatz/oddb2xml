@@ -317,6 +317,10 @@ We use the following files:
 * https://epl.bag.admin.ch/static/sl/publication/fhir/foph-sl-publication-latest-{de,fr,it}.ndjson (FHIR NDJSON, used with `--fhir`)
 * https://id.gs1.ch/01/07612345000961 (GS1 Switzerland firstbase CSV — full barcode registry, used with `-b`/`--firstbase`)
 
+**Firstbase GTINs with several providers (3.0.38).** When the GS1 firstbase CSV
+lists a GTIN more than once, the last row wins; a German, French or Italian
+description it leaves empty is filled from the earlier row.
+
 **Swissmedic lists and their date (3.0.37).** Swissmedic moved to a new website
 on 01.12.2026; the lists now hang off the page above and are linked by file name
 (`zugelassene-packungen-ham_de_fr…xlsx`, `liste-orphandrug-internet_de_fr…xlsx`).

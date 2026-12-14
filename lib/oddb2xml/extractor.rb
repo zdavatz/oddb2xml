@@ -640,6 +640,7 @@ module Oddb2xml
       CSV.foreach(@file, headers: true, encoding: "bom|utf-8") do |row|
         gtin = row["Gtin"].to_s.gsub(/^0+/, "")
         next if gtin.empty?
+        earlier = data[gtin]
         data[gtin] = {
           gtin: gtin,
           gln: row["InformationProviderGln"].to_s,
@@ -654,6 +655,17 @@ module Oddb2xml
           gross_weight: "",
           net_weight: "",
         }
+        # About 1'000 GTINs are published by two or three providers. The last
+        # row wins, but a description it leaves empty is taken from the earlier
+        # row: Builder drops a firstbase article that has neither a German nor a
+        # French text, so a last row with Italian only used to remove an article
+        # an earlier provider had described completely (818069014537 and
+        # 818069014544, December 2026).
+        if earlier
+          [:trade_item_description_de, :trade_item_description_fr, :trade_item_description_it].each do |key|
+            data[gtin][key] = earlier[key] if data[gtin][key].strip.empty?
+          end
+        end
       end
       data
     end

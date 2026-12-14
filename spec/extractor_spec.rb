@@ -1,3 +1,4 @@
+require "tempfile"
 require "spec_helper"
 require "#{Dir.pwd}/lib/oddb2xml/downloader"
 ENV["TZ"] = "UTC" # needed for last_change
@@ -407,5 +408,47 @@ describe Oddb2xml::ZurroseExtractor do
         expect(item[:description]).to eq(value)
       end
     }
+  end
+end
+
+describe Oddb2xml::FirstbaseExtractor do
+  let(:header) { "Gtin,TargetMarketCountryCode,InformationProviderGln,InformationProviderPartyName,TradeItemDescription_DE,TradeItemDescription_FR,TradeItemDescription_IT,GpcCategoryCode,Date_Created_Batch" }
+
+  def extract(*rows)
+    Tempfile.create(["firstbase", ".csv"]) do |f|
+      f.write("﻿" + ([header] + rows).join("\n") + "\n")
+      f.close
+      return Oddb2xml::FirstbaseExtractor.new(f.path).to_hash
+    end
+  end
+
+  it "fills descriptions the last provider leaves empty from the earlier one" do
+    hash = extract(
+      "00818069014537,756,0673978000008,Medtronic Inc.,WRENCH DE,WRENCH FR,WRENCH IT,1,01.12.2026",
+      "00818069014537,756,0705038000007,JJHCS Inc,,,WRENCH JJ,1,01.12.2026"
+    )
+    item = hash["818069014537"]
+    expect(item[:trade_item_description_de]).to eq "WRENCH DE"
+    expect(item[:trade_item_description_fr]).to eq "WRENCH FR"
+    expect(item[:trade_item_description_it]).to eq "WRENCH JJ"
+    expect(item[:manufacturer_name]).to eq "JJHCS Inc"
+  end
+
+  it "keeps the last provider's texts where it has them" do
+    hash = extract(
+      "7612345000961,756,1,Alt AG,ALT,ANCIEN,VECCHIO,1,01.11.2026",
+      "7612345000961,756,2,Neu AG,NEU,NOUVEAU,NUOVO,1,01.12.2026"
+    )
+    item = hash["7612345000961"]
+    expect(item.values_at(:trade_item_description_de, :trade_item_description_fr, :trade_item_description_it)).to eq %w[NEU NOUVEAU NUOVO]
+  end
+
+  it "carries a text over more than two rows" do
+    hash = extract(
+      "7612345000961,756,1,A,TEXT,,,1,x",
+      "7612345000961,756,2,B,,TEXTE,,1,x",
+      "7612345000961,756,3,C,,,TESTO,1,x"
+    )
+    expect(hash["7612345000961"].values_at(:trade_item_description_de, :trade_item_description_fr, :trade_item_description_it)).to eq %w[TEXT TEXTE TESTO]
   end
 end
