@@ -1,3 +1,8 @@
+=== 3.0.39 / 15.12.2026
+* Security: rubyzip is now required as >= 3.4.0, < 4 (was ~> 3.0.1), which kept every installation on 3.0.x with two HIGH path-traversal advisories (Dependabot #84, #85). The pin also made Dependabot's security update fail. The lockfile moves to rubyzip 3.7.1. Checked beyond the suite with real files: the Refdata zip extracts, the Swissmedic package xlsx reads through rubyXL (18'198 packages), and the compressor writes a valid zip.
+* Dependencies: rack 3.2.9, nokogiri 1.19.5, mechanize 2.14.1 and addressable 2.10.0 (Dependabot #129-#131), which closes the open rack, nokogiri and addressable advisories.
+* Suite: 1657 examples, 0 failures.
+
 === 3.0.38 / 14.12.2026
 * Firstbase: when several providers publish the same GTIN, a German, French or Italian description the last row leaves empty is now taken from the earlier row. The last row still wins wherever it has a text. Two articles (818069014537 and 818069014544) were missing from the -b feed because the last provider had filled in Italian only, and an article with neither a German nor a French text is dropped. On the CSV of 14.12.2026 1'009 GTINs have more than one row; the change fills texts of 86 of them, adds these two articles and removes none. Reported by Matin Gerami.
 * Suite: 1657 examples, 0 failures.
