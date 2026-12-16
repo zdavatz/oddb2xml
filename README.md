@@ -323,7 +323,10 @@ description it leaves empty is filled from the earlier row.
 
 **Swissmedic lists and their date (3.0.37).** Swissmedic moved to a new website
 on 01.12.2026; the lists now hang off the page above and are linked by file name
-(`zugelassene-packungen-ham_de_fr…xlsx`, `liste-orphandrug-internet_de_fr…xlsx`).
+(`zugelassene-packungen-ham_de_fr…xlsx`, `liste-orphandrug-internet_de_fr…xlsx`;
+since mid-December again `Zugelassene_Packungen HAM_<date>…xlsx` and
+`Liste_OrphanDrug_<date>…xlsx`, found through the link texts "Zugelassene
+Packungen" and "Humanarzneimittel mit Status Orphan Drug").
 On that day both lists were published dated 28.02.2026 although the old site had
 served 31.10.2026. oddb2xml reads the "Stand / Etat au" date of every download
 and warns on stderr when a list is more than 62 days old. Set
