@@ -317,6 +317,12 @@ We use the following files:
 * https://epl.bag.admin.ch/static/sl/publication/fhir/foph-sl-publication-latest-{de,fr,it}.ndjson (FHIR NDJSON, used with `--fhir`)
 * https://id.gs1.ch/01/07612345000961 (GS1 Switzerland firstbase CSV — full barcode registry, used with `-b`/`--firstbase`)
 
+**Italian galenic forms (3.0.40).** Ticino registrations write the galenic form
+in Italian in the Swissmedic name. Italian tablet names such as "compresse",
+"compresse rivestite con film" or "compressa effervescente" are mapped to the
+German forms (Tabletten, Filmtabletten, Brausetabletten); before 3.0.40 the
+word "compresse" was taken for the French "compresse", a swab (Tupfer).
+
 **Firstbase GTINs with several providers (3.0.38).** When the GS1 firstbase CSV
 lists a GTIN more than once, the last row wins; a German, French or Italian
 description it leaves empty is filled from the earlier row.

@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    oddb2xml (3.0.39)
+    oddb2xml (3.0.40)
       csv
       htmlentities
       mechanize (>= 2.8.5)

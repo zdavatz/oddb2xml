@@ -1,3 +1,7 @@
+=== 3.0.40 / 22.12.2026
+* Bugfix (galenic forms in oddb_calc.xml and the Artikelstamm): Italian tablet names were taken for swabs. Ticino registrations write the galenic form in Italian in the Swissmedic name ("Fluimucil Grippe Day & Night, compresse effervescenti"). The galenic form table has no Italian descriptions, so the name was split into words, and "compresse" matched the French description "Compresse" of the form Tupfer (group Tupfer/Gaze). In Italian "compresse" means tablets. A table of Italian tablet names (compresse, rivestite con film, effervescenti, a rilascio prolungato and others, plural and singular) now maps them to the German forms and is checked first. Over all 10'315 distinct names of the Swissmedic package list 96 change, all of them Italian tablet names; 50 had been Tupfer. Reported by Fabio Valeri (Universitätsspital Zürich).
+* Suite: 1668 examples, 0 failures.
+
 === 3.0.39 / 15.12.2026
 * Security: rubyzip is now required as >= 3.4.0, < 4 (was ~> 3.0.1), which kept every installation on 3.0.x with two HIGH path-traversal advisories (Dependabot #84, #85). The pin also made Dependabot's security update fail. The lockfile moves to rubyzip 3.7.1. Checked beyond the suite with real files: the Refdata zip extracts, the Swissmedic package xlsx reads through rubyXL (18'198 packages), and the compressor writes a valid zip.
 * Dependencies: rack 3.2.9, nokogiri 1.19.5, mechanize 2.14.1 and addressable 2.10.0 (Dependabot #129-#131), which closes the open rack, nokogiri and addressable advisories.

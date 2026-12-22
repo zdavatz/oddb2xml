@@ -380,8 +380,8 @@ describe Oddb2xml::Builder do
             <PPUB>13.80</PPUB>
             <PKG_SIZE>30</PKG_SIZE>
             <MEASURE>Tablette(n)</MEASURE>
-            <DOSAGE_FORM>Tupfer</DOSAGE_FORM>
-            <DOSAGE_FORMF>Compresse</DOSAGE_FORMF>
+            <DOSAGE_FORM>Retard-Tabletten</DOSAGE_FORM>
+            <DOSAGE_FORMF>Comprimés retards</DOSAGE_FORMF>
             <IKSCAT>C</IKSCAT>
             <PRODNO>3164402</PRODNO>
         </ITEM>),

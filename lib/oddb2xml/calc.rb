@@ -94,6 +94,41 @@ module Oddb2xml
     OTHERS = ["Kombipackung", "emballage combiné"]
     UNKNOWN_GALENIC_FORM = 140
     UNKNOWN_GALENIC_GROUP = 1
+    # Italian tablet names in the Swissmedic package list (column C of Ticino
+    # registrations, e.g. "Fluimucil Grippe Day & Night, compresse
+    # effervescenti") -> oid of the galenic form in gal_forms.yaml.
+    # gal_forms.yaml has no Italian descriptions, so such a name was split into
+    # words and "compresse" matched the French description "Compresse" of the
+    # form Tupfer (oid 9673390, group Tupfer/Gaze): 106 GTINs of tablets were
+    # published as swabs (reported by Fabio Valeri, USZ, December 2026).
+    # In Italian "compresse" means tablets. Checked before the other languages.
+    ITALIAN_GALENIC_FORMS = {
+      "compresse" => 1,                          # Tabletten
+      "compressa" => 1,
+      "compresse rivestite con film" => 21,      # Filmtabletten
+      "compresse rivestite" => 21,
+      "compresse filmate" => 21,
+      "compresse pellicolari" => 21,
+      "compresse obducto" => 21,
+      "compresse effervescenti" => 5,            # Brausetabletten
+      "compresse a rilascio prolungato" => 55,   # Retard-Tabletten
+      "compresse sublinguali" => 123,            # Sublingualtabletten
+      "compresse linguali" => 26771741,          # Lingualtabletten
+      "compresse masticabili" => 31,             # Kautabletten
+      "compresse orodispersibili" => 178,        # Schmelztabletten
+      "compresse dispersibili" => 792931,        # Dispersible Tabletten
+      "compresse a rilascio modificato" => 11780384, # Tabletten mit modifizierter Wirkstofffreigabe
+      # singular, as some registrations write it ("Solmucol 600, compressa
+      # effervescente", "Rosulag 5 mg, compressa rivestita con film")
+      "compressa rivestita con film" => 21,
+      "compressa rivestita" => 21,
+      "compressa effervescente" => 5,
+      "compressa a rilascio prolungato" => 55,
+      "compressa a rilascio modificato" => 11780384,
+      "compressa dispersibile" => 792931,
+      "compressa masticabile" => 31,
+      "compressa orodispersibile" => 178
+    }
     DATA_DIR = File.expand_path(File.join(File.dirname(__FILE__), "..", "..", "data"))
     @@galenic_groups = YAML.safe_load_file(File.join(DATA_DIR, "gal_groups.yaml"),  permitted_classes: [ Oddb2xml::GalenicForm, Oddb2xml::GalenicGroup, Symbol])
     @@galenic_forms = YAML.safe_load_file(File.join(DATA_DIR, "gal_forms.yaml"),  permitted_classes: [ Oddb2xml::GalenicForm, Oddb2xml::GalenicGroup, Symbol])
@@ -307,6 +342,9 @@ module Oddb2xml
 
     def searchExactGalform(name)
       return nil unless name
+      if (oid = ITALIAN_GALENIC_FORMS[name.strip.downcase.gsub(/\s+/, " ")]) && @@galenic_forms[oid]
+        return @@galenic_forms[oid]
+      end
       if (idx = @@galenic_forms.values.find { |x| x.descriptions["de"] && x.descriptions["de"].downcase.eql?(name.downcase) }) ||
           (idx = @@galenic_forms.values.find { |x| x.descriptions["fr"] && x.descriptions["fr"].downcase.eql?(name.downcase) }) ||
           (idx = @@galenic_forms.values.find { |x| x.descriptions["en"] && x.descriptions["en"].downcase.eql?(name.downcase) })

@@ -768,3 +768,32 @@ describe Oddb2xml::Calc do
     end
   end
 end
+
+# Italian "compresse" means tablets, the French "compresse" a swab. Ticino
+# registrations carry the Italian galenic form in the Swissmedic name, and
+# until 3.0.40 the word matched the French description of Tupfer
+# (reported by Fabio Valeri, USZ, December 2026).
+describe Oddb2xml::Calc do
+  {
+    "Fluimucil Grippe Day & Night, compresse effervescenti" => ["Brausetabletten", "Brausetabletten"],
+    "Duccalin, compresse" => ["Tabletten", "Tabletten"],
+    "Senghia Night, compresse rivestite" => ["Filmtabletten", "Tabletten"],
+    "Rosuvastatina, compresse rivestite con film" => ["Filmtabletten", "Tabletten"],
+    "Ferro-Gradumet, compresse a rilascio prolungato" => ["Retard-Tabletten", "Retard-Tabletten"],
+    "Pantoprazolo, compresse gastroresistenti" => ["Tabletten", "Tabletten"],
+    "Solmucol 600, compressa effervescente" => ["Brausetabletten", "Brausetabletten"],
+    "Rosulag 5 mg, compressa rivestita con film" => ["Filmtabletten", "Tabletten"],
+    "Akineton retard, compressa a rilascio prolungato" => ["Retard-Tabletten", "Retard-Tabletten"],
+    "Ossofortin forte, comprimés effervescents" => ["Brausetabletten", "Brausetabletten"]
+  }.each do |name, (form, group)|
+    it "takes #{name.inspect} as #{form}" do
+      calc = Oddb2xml::Calc.new(name)
+      expect(calc.galenic_form.descriptions["de"]).to eq form
+      expect(calc.galenic_group.descriptions["de"]).to eq group
+    end
+  end
+
+  it "still knows a real swab" do
+    expect(Oddb2xml::Calc.new("Verbandmaterial, Tupfer").galenic_form.descriptions["de"]).to eq "Tupfer"
+  end
+end
