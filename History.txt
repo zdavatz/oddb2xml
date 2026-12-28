@@ -1,3 +1,9 @@
+=== 3.0.42 / 28.12.2026
+* Ruby 4: ostruct is now a gem dependency. From Ruby 4.0 on it is no longer a default gem, and lib/oddb2xml/fhir_support.rb requires it, so loading oddb2xml raised LoadError on Ruby 4.x.
+* CI also tests Ruby 4.1 (with Bundler 4; the lockfile's Bundler 2.5.22 does not run there). One spec used Socket.gethostbyname, which Ruby 4 removed.
+* The release workflow pins Ruby 3.3; with the newest Ruby (4.1.0) Bundler aborted and v3.0.41 got its GitHub release by hand.
+* Suite: 1676 examples, 0 failures on Ruby 3.2, 3.3 and 4.1.
+
 === 3.0.41 / 28.12.2026
 * Refdata cleanup: the season of flu vaccines (ATC J07BB) is taken from ZurRose when Refdata leaves it out. Refdata named the season until 2025/2026; the 2026/2027 registrations of FLUARIX, INFLUVAC and EFLUELDA TIV dropped it ("FLUARIX Inj Susp Fertspr 15 µg 10 Stk"), so practices cannot tell this season's vaccine from last year's. The ZurRose name of the same GTIN still carries it, and it is now inserted into the German name: "FLUARIX Inj Susp 2026/2027 Fertspr 15 µg 10 Stk". On the file of 28.12.2026 seven articles change. Requested by Vitabyte; reported to Refdata.
 * Suite: 1676 examples, 0 failures.
