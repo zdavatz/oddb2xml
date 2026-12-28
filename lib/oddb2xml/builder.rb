@@ -101,6 +101,13 @@ module Oddb2xml
       counts = Hash.new(0)
       @refdata.each_value do |item|
         next unless item.is_a?(Hash)
+        if (rose = @infos_zur_rose[item[:ean13]])
+          seasoned = RefdataCleanup.add_flu_season(item[:desc_de], item[:atc_code], rose[:description])
+          if seasoned != item[:desc_de]
+            item[:desc_de] = seasoned
+            counts[:flu_season] += 1
+          end
+        end
         no8 = item[:no8]
         next if no8.nil? || no8.empty?
         pack = @packs[no8]
@@ -141,7 +148,8 @@ module Oddb2xml
                 double_dose: "double-dose pattern", galenic: "galenic form",
                 combo_dose: "missing combo 2nd dose", missing_dose: "missing strength",
                 volume: "missing injection volume",
-                de_volume: "German pack volume disagreeing with FR/IT"}
+                de_volume: "German pack volume disagreeing with FR/IT",
+                flu_season: "missing flu vaccine season (from ZurRose)"}
       counts.each do |rule, n|
         Oddb2xml.log("Refdata cleanup: fixed #{labels[rule]} in #{n} description(s)") if n > 0
       end

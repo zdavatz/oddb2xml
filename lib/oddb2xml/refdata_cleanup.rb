@@ -219,5 +219,34 @@ module Oddb2xml
       return de if de_ml.first.first.tr(",", ".") == want
       de.sub(ML_TOKEN) { "#{fr_ml.first.first}#{$2}" }
     end
+
+    # Seasonal flu vaccines (ATC J07BB) get new pack codes every season, and
+    # until 2025/2026 Refdata wrote the season into the name ("FLUARIX TETRA
+    # m sep Nad 2025/2026 0.5 ml"). The registrations of the 2026/2027 season
+    # dropped it: "FLUARIX Inj Susp Fertspr 15 µg 10 Stk", likewise INFLUVAC,
+    # EFLUELDA TIV and FLUCELVAX (only VAXIGRIP kept it). Practices can then
+    # not tell the current vaccine from last year's (Vitabyte, December 2026).
+    # ZurRose transfer.dat still names the season for the same GTIN
+    # ("FLUARIX Inj Susp 2026/2027 10 Fertspr 0.5 ml"), so it is copied into
+    # the German Refdata name: after the word that precedes it in the ZurRose
+    # name when the Refdata name has that word too, else after the brand.
+    # Guards: J07BB only, the Refdata name has no season yet, the ZurRose name
+    # carries exactly one and starts with the same brand word.
+    SEASON_TOKEN = %r{(?<![\d/])(?:19|20)\d{2}/(?:\d{2}|(?:19|20)\d{2})(?![\d/])}
+
+    def self.add_flu_season(desc, atc, zurrose_desc)
+      return desc if desc.nil? || desc.empty? || zurrose_desc.nil? || zurrose_desc.empty?
+      return desc unless atc.to_s.start_with?("J07BB")
+      return desc if desc.match?(SEASON_TOKEN)
+      seasons = zurrose_desc.scan(SEASON_TOKEN)
+      return desc unless seasons.size == 1
+      words = desc.split(" ")
+      return desc unless words.first.casecmp?(zurrose_desc.split(" ").first.to_s)
+      season = seasons.first
+      before = zurrose_desc[0, zurrose_desc.index(season)].split(" ").last
+      at = before && words.index { |w| w.casecmp?(before) }
+      at = 0 if at.nil?
+      (words[0..at] + [season] + words[(at + 1)..]).join(" ")
+    end
   end
 end

@@ -491,6 +491,18 @@ Currently active fixes (`lib/oddb2xml/refdata_cleanup.rb`):
   FERINJECT, VIYANA and FERYXA 1000 mg 20 ml), all confirmed by ZurRose.
   The four records have been reported to Refdata; once corrected at the
   source the rule simply stops matching.
+* **Season of flu vaccines** (3.0.41) — flu vaccines (ATC J07BB) get new
+  pack codes every season, and until 2025/2026 Refdata named the season
+  (`FLUARIX TETRA m sep Nad 2025/2026 0.5 ml`). The 2026/2027 registrations
+  dropped it: `FLUARIX Inj Susp Fertspr 15 µg 10 Stk` (7680700420044), likewise
+  INFLUVAC and EFLUELDA TIV; only VAXIGRIP kept it. When the German Refdata
+  name has no season and the ZurRose name of the same GTIN carries exactly one
+  (and starts with the same brand), the season is inserted after the word that
+  precedes it at ZurRose, else after the brand:
+  `FLUARIX Inj Susp 2026/2027 Fertspr 15 µg 10 Stk`. German name only. On the
+  file of 28.12.2026 this changes seven articles (FLUARIX, INFLUVAC and
+  EFLUELDA TIV 2026/2027, INFLUVAC Tetra 2025/26). Requested by Vitabyte,
+  reported to Refdata.
 
 The cleanup runs at the start of `prepare_articles` in `Builder` and is
 idempotent. Each rule is guarded by a Swissmedic-side heuristic so genuine

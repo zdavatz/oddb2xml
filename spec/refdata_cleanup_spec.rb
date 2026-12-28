@@ -427,4 +427,58 @@ describe Oddb2xml::Builder do
       expect(builder.refdata["7680583140053"][:desc_de]).to eq "PRIVIGEN 10% Inf Lös 400 ml Dfl"
     end
   end
+
+  describe ".add_flu_season" do
+    let(:fix) { ->(de, atc, zr) { Oddb2xml::RefdataCleanup.add_flu_season(de, atc, zr) } }
+
+    it "copies the season from ZurRose into a FLUARIX name that lost it (Vitabyte, 7680700420044)" do
+      expect(fix.call("FLUARIX Inj Susp Fertspr 15 µg 10 Stk", "J07BB02",
+        "FLUARIX Inj Susp 2026/2027 10 Fertspr 0.5 ml")).to eq "FLUARIX Inj Susp 2026/2027 Fertspr 15 µg 10 Stk"
+    end
+
+    it "keeps the short season form ZurRose uses (INFLUVAC 2026/27)" do
+      expect(fix.call("INFLUVAC 0.5 ml Inj Susp Fertspr 15 µg 10 Stk", "J07BB02",
+        "INFLUVAC Inj Susp 2026/27 Fertspr 10 Stk")).to eq "INFLUVAC 0.5 ml Inj Susp 2026/27 Fertspr 15 µg 10 Stk"
+    end
+
+    it "inserts after the brand when the preceding ZurRose word is not in the Refdata name" do
+      expect(fix.call("FLUCELVAX Inj Lös 15 µg 0.5 ml PFS 1 Stk", "J07BB02",
+        "FLUCELVAX TETRA m Nadel 2026/2027 Fertspr 0.5 ml")).to eq "FLUCELVAX 2026/2027 Inj Lös 15 µg 0.5 ml PFS 1 Stk"
+    end
+
+    it "leaves a name that already carries a season" do
+      de = "VAXIGRIP Inj Susp 2026/2027 Fertspr 0.5 ml"
+      expect(fix.call(de, "J07BB02", "VAXIGRIP Inj Susp 2026/2027 Fertspr 0.5 ml")).to eq de
+    end
+
+    it "only touches flu vaccines (ATC J07BB)" do
+      de = "BOIRON Influenzinum Glob C 9 5 x 1 Dos"
+      expect(fix.call(de, "V60", "BOIRON Influenzinum Glob C 9 2026/2027 5 x 1 Dos")).to eq de
+    end
+
+    it "does nothing without a season, with two seasons or with another brand at ZurRose" do
+      de = "FLUARIX Inj Susp Fertspr 15 µg 1 Stk"
+      expect(fix.call(de, "J07BB02", "FLUARIX Inj Susp Fertspr 0.5 ml")).to eq de
+      expect(fix.call(de, "J07BB02", "FLUARIX 2025/2026 2026/2027")).to eq de
+      expect(fix.call(de, "J07BB02", "INFLUVAC Inj Susp 2026/27 Fertspr")).to eq de
+      expect(fix.call(de, "J07BB02", nil)).to eq de
+    end
+
+    it "does not read a date or a dose ratio as a season" do
+      de = "FLUARIX Inj Susp Fertspr 15 µg 1 Stk"
+      expect(fix.call(de, "J07BB02", "FLUARIX 15/2026 Fertspr")).to eq de
+      expect(fix.call(de, "J07BB02", "FLUARIX 01/2026/27 Fertspr")).to eq de
+    end
+
+    it "is applied by Builder#apply_refdata_description_cleanups! from the ZurRose description" do
+      builder = Oddb2xml::Builder.new
+      builder.packs = {}
+      builder.infos_zur_rose = {"7680700420044" => {description: "FLUARIX Inj Susp 2026/2027 10 Fertspr 0.5 ml"}}
+      builder.refdata = {"7680700420044" => {ean13: "7680700420044", no8: "70042004", atc_code: "J07BB02",
+        desc_de: "FLUARIX Inj Susp Fertspr 15 µg 10 Stk", desc_fr: "FLUARIX susp inj ser préremp 15 µg 10 pce"}}
+      builder.apply_refdata_description_cleanups!
+      expect(builder.refdata["7680700420044"][:desc_de]).to eq "FLUARIX Inj Susp 2026/2027 Fertspr 15 µg 10 Stk"
+      expect(builder.refdata["7680700420044"][:desc_fr]).to eq "FLUARIX susp inj ser préremp 15 µg 10 pce"
+    end
+  end
 end
