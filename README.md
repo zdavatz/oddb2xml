@@ -137,7 +137,7 @@ FR
 ## Supported ruby version
 
 You will need Ruby >= 3.2. Current development happens on Ruby 3.3 (`.ruby-version`).
-CI runs on Ruby 3.2 and 3.3 via GitHub Actions — see the badge above for the latest spec results.
+CI runs on Ruby 3.2, 3.3 and 4.1 via GitHub Actions — see the badge above for the latest spec results. On Ruby 4.x use 3.0.42 or later (earlier versions miss the `ostruct` dependency and fail to load).
 Ruby 3.0 and 3.1 dropped out with the dependency update of February 2026 (`public_suffix` 7 needs 3.2), and both are end-of-life.
 
 
