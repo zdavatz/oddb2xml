@@ -9,7 +9,7 @@ end
 require "parslet/rig/rspec"
 require "socket"
 
-hostname = Socket.gethostbyname(Socket.gethostname).first
+hostname = Socket.gethostname
 RUN_ALL_COMPOSITION_TESTS = false # /travis|localhost/i.match(hostname) != nil # takes about five minutes to run!
 puts "hostname is #{hostname} RUN_ALL_COMPOSITION_TESTS #{RUN_ALL_COMPOSITION_TESTS}"
 # Testing whether 8937 composition lines can be parsed. Found 380 errors in 293 seconds
