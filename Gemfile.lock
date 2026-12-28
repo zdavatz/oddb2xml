@@ -8,6 +8,7 @@ PATH
       minitar
       nokogiri (>= 1.18.10)
       optimist
+      ostruct
       ox
       parslet
       rack (>= 3.1.20)
@@ -79,6 +80,7 @@ GEM
     nokogiri (1.19.5-arm64-darwin)
       racc (~> 1.4)
     optimist (3.2.1)
+    ostruct (0.6.3)
     ox (2.14.23)
       bigdecimal (>= 3.0)
     parallel (1.27.0)
