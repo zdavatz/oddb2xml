@@ -679,7 +679,11 @@ BUNDLE_PATH=/tmp/oddb2xml-bundle bundle exec rspec
 
    The tag triggers `.github/workflows/release.yml`, which builds the gem and
    publishes a GitHub release with the `.gem` attached. It does **not** push to
-   rubygems.org — that step is manual.
+   rubygems.org — that step is manual. The workflow pins Ruby 3.3: with
+   `ruby-version: ruby` it took the newest Ruby, and on 28.12.2026 that was
+   4.1.0, under which Bundler aborts (`uninitialized constant
+   Pathname::SEPARATOR_PAT`) and v3.0.41 got no release until it was created
+   by hand (`gh release create vX.Y.Z oddb2xml-X.Y.Z.gem`).
 4. Build and push the gem:
 
    ```bash
