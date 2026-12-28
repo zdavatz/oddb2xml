@@ -26,6 +26,9 @@ jobs:
     env:
       BUNDLE_PATH: ".bundle/gems"
       BUNDLE_WITHOUT: "debugger"
+      # Bundler 4 would switch back to the lockfile's 2.5.22, which does not
+      # run on Ruby 4.1; "system" keeps the installed Bundler.
+      BUNDLE_VERSION: ${{ matrix.ruby == '4.1' && 'system' || 'lockfile' }}
     steps:
     - uses: actions/checkout@v4
     - uses: ruby/setup-ruby@v1
