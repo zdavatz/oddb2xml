@@ -22,7 +22,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu]
-        ruby: ["3.2", "3.3"]
+        ruby: ["3.2", "3.3", "4.1"]
     env:
       BUNDLE_PATH: ".bundle/gems"
       BUNDLE_WITHOUT: "debugger"
@@ -31,6 +31,9 @@ jobs:
     - uses: ruby/setup-ruby@v1
       with:
         ruby-version: ${{ matrix.ruby }}
+        # Gemfile.lock says BUNDLED WITH 2.5.22 (Debian's Ruby 3.3 on the
+        # server), which does not run on Ruby 4.1 (Pathname::SEPARATOR_PAT).
+        bundler: ${{ matrix.ruby == '4.1' && 'latest' || 'Gemfile.lock' }}
         bundler-cache: true
     - name: Test with RSpec
       run: bundle exec rspec
